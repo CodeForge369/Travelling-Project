@@ -7,6 +7,7 @@ import os
 
 from app.database import get_db
 from app.model import User
+from app.rules import is_admin
 
 load_dotenv()
 
@@ -38,3 +39,14 @@ def get_current_user(
         raise credentials_exception
 
     return user
+
+# ── Admin only ────────────────────────────────────
+# Logged in? (401 if not)  ->  admin role? (403 if not)  ->  allowed.
+# The role is read from the database on every request, never trusted from the token or the browser.
+def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+    if not is_admin(current_user.role):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required",
+        )
+    return current_user

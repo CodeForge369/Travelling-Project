@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { TripProvider } from "./context/TripContext";
 import { BookingProvider } from "./context/BookingContext";
@@ -15,6 +15,17 @@ import Recommendations from "./pages/Recommendations";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import AdminGuard from "./components/admin/AdminGuard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminDestinations from "./pages/admin/AdminDestinations";
+import AdminPackages from "./pages/admin/AdminPackages";
+import AdminBookings from "./pages/admin/AdminBookings";
+import AdminBookingDetail from "./pages/admin/AdminBookingDetail";
+import AdminEnquiries from "./pages/admin/AdminEnquires";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminUserDetail from "./pages/admin/AdminUserDetail";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminSettings from "./pages/admin/AdminSettings";
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -35,6 +46,19 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/admin" element={<AdminGuard />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="destinations" element={<AdminDestinations />} />
+              <Route path="packages" element={<AdminPackages />} />
+              <Route path="bookings" element={<AdminBookings />} />
+              <Route path="bookings/:id" element={<AdminBookingDetail />} />
+              <Route path="enquiries" element={<AdminEnquiries />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="users/:id" element={<AdminUserDetail />} />
+              <Route path="analytics" element={<AdminAnalytics />} />
+              <Route path="settings" element={<AdminSettings />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
+            </Route>
             <Route
               path="/*"
               element={

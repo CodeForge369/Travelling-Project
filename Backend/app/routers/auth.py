@@ -11,6 +11,7 @@ from app.database import get_db
 from app.model import User
 from app.schemas import RegisterRequest, LoginRequest, TokenResponse, UserResponse
 from app.dependencies import get_current_user
+from app.serializers import user_payload
 
 load_dotenv()
 
@@ -39,6 +40,8 @@ AVATAR_COLORS = [
 ]
 
 def create_token(user_id: str) -> str:
+    # Only the user id goes in the token. The role is always read from the database,
+    # so promoting or demoting someone takes effect immediately.
     expire  = datetime.utcnow() + timedelta(minutes=EXPIRE_MIN)
     payload = {"sub": user_id, "exp": expire}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -55,7 +58,8 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
             detail="Email already registered"
         )
 
-    # Create user
+    # Create user. The role is never taken from the request: everyone who
+    # registers is a normal user. Admins are created with create_admin.py.
     new_user = User(
         fullName    = body.fullName,
         email       = body.email,
@@ -63,6 +67,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
         phone       = body.phone,
         country     = body.country,
         avatarColor = random.choice(AVATAR_COLORS),
+        role        = "user",
     )
     db.add(new_user)
     db.commit()
@@ -73,15 +78,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     return {
         "access_token": token,
         "token_type": "bearer",
-        "user": {
-            "id":          new_user.id,
-            "fullName":    new_user.fullName,
-            "email":       new_user.email,
-            "phone":       new_user.phone,
-            "country":     new_user.country,
-            "avatarColor": new_user.avatarColor,
-            "createdAt":   new_user.createdAt.isoformat(),
-        }
+        "user": user_payload(new_user),
     }
 
 # ── POST /auth/login ──────────────────────────────
@@ -101,26 +98,10 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     return {
         "access_token": token,
         "token_type": "bearer",
-        "user": {
-            "id":          user.id,
-            "fullName":    user.fullName,
-            "email":       user.email,
-            "phone":       user.phone,
-            "country":     user.country,
-            "avatarColor": user.avatarColor,
-            "createdAt":   user.createdAt.isoformat(),
-        }
+        "user": user_payload(user),
     }
 
 # ── GET /auth/me ──────────────────────────────────
 @router.get("/me")
 def get_me(current_user: User = Depends(get_current_user)):
-    return {
-        "id":          current_user.id,
-        "fullName":    current_user.fullName,
-        "email":       current_user.email,
-        "phone":       current_user.phone,
-        "country":     current_user.country,
-        "avatarColor": current_user.avatarColor,
-        "createdAt":   current_user.createdAt.isoformat(),
-    }
+    return user_payload(current_user)

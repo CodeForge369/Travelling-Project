@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { Mountain, Menu, X, User as UserIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ProfileDrawer from "./ProfileDrawer";
+import NotificationBell from "./NotificationBell";
 import { cn } from "../utils/cn";
 
 const NAV_LINKS = [
@@ -16,6 +17,8 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const { currentUser, isAuthenticated } = useAuth();
+  // The Admin link is only a shortcut. The server decides who can actually open /admin.
+  const links = currentUser?.role === "admin" ? [...NAV_LINKS, { to: "/admin", label: "Admin" }] : NAV_LINKS;
 
   const initials = currentUser?.fullName
     .split(" ")
@@ -36,7 +39,7 @@ export default function Navbar() {
           </Link>
 
           <div className="hidden items-center gap-1 lg:flex">
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -54,6 +57,7 @@ export default function Navbar() {
           </div>
 
           <div className="hidden items-center gap-3 lg:flex">
+            {isAuthenticated && <NotificationBell onOpenBookings={() => setProfileOpen(true)} />}
             {isAuthenticated ? (
               <button
                 onClick={() => setProfileOpen(true)}
@@ -83,6 +87,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
+            {isAuthenticated && <NotificationBell onOpenBookings={() => setProfileOpen(true)} />}
             {isAuthenticated && (
               <button
                 onClick={() => setProfileOpen(true)}
@@ -104,7 +109,7 @@ export default function Navbar() {
         {mobileOpen && (
           <div className="border-t border-slate-200 bg-white px-6 py-4 lg:hidden">
             <div className="flex flex-col gap-1">
-              {NAV_LINKS.map((link) => (
+              {links.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}

@@ -1,17 +1,20 @@
 #Table Structure for Users and Bookings in The Travel-Recommendation-System
 
-from sqlalchemy import Column, String, Integer, Float, DateTime, ForeignKey, Enum
+from sqlalchemy import Boolean, Column, String, Integer, Float, DateTime, ForeignKey, Enum, false
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
 import uuid
 import enum
 
+from app.rules import ROLE_USER
+
 # ── Enums ─────────────────────────────────────────
 class BookingStatus(str, enum.Enum):
     pending   = "pending"
     confirmed = "confirmed"
     cancelled = "cancelled"
+    completed = "completed"
 
 # ── User Table ────────────────────────────────────
 class User(Base):
@@ -24,6 +27,7 @@ class User(Base):
     phone        = Column(String, nullable=True)
     country      = Column(String, nullable=True)
     avatarColor  = Column(String, nullable=True)
+    role         = Column(String, nullable=False, default=ROLE_USER, server_default=ROLE_USER)  # "user" or "admin"
     createdAt    = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationship — one user has many bookings
@@ -51,3 +55,17 @@ class Booking(Base):
 
     # Relationship — booking belongs to one user
     user = relationship("User", back_populates="bookings")
+
+# ── Notification Table ────────────────────────────
+# A short message shown to a customer (for example "Your booking was confirmed").
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id        = Column(String, primary_key=True, default=lambda: f"ntf_{uuid.uuid4().hex[:10]}")
+    userId    = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    type      = Column(String, nullable=False)        # booking_confirmed / booking_cancelled / booking_completed
+    title     = Column(String, nullable=False)
+    message   = Column(String, nullable=False)
+    bookingId = Column(String, nullable=True)
+    isRead    = Column(Boolean, nullable=False, default=False, server_default=false())
+    createdAt = Column(DateTime(timezone=True), server_default=func.now())

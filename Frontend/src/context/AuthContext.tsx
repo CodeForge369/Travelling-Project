@@ -19,7 +19,7 @@ interface RegisterInput {
 interface AuthContextValue {
   currentUser: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
   updateProfile: (
@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // ── Login → POST /auth/login ──────────────────
-  const login = async (email: string, password: string) => {
+    const login = async (email: string, password: string):Promise<User> => {
     const res = await fetch(`${BASE_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(TOKEN_KEY, data.access_token);
     localStorage.setItem(USER_KEY, JSON.stringify(data.user));
     setCurrentUser(data.user);
+    return data.user as User;
   };
 
   // ── Logout ────────────────────────────────────

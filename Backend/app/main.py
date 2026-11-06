@@ -1,10 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine
-from app.routers import auth, user, packages, destinations, booking, recommendation
+from app.migrations import ensure_schema
+from app.routers import auth, user, packages, destinations, booking, recommendation, notifications
+from app.admin.routers import router as admin_router
 
 # ── Create all DB tables automatically ────────────
 Base.metadata.create_all(bind=engine)
+ensure_schema(engine)  # adds columns introduced later (e.g. users.role) to existing tables
 
 app = FastAPI(
     title="GhumGham API",
@@ -28,6 +31,8 @@ app.include_router(packages.router)
 app.include_router(destinations.router)
 app.include_router(booking.router)
 app.include_router(recommendation.router)
+app.include_router(notifications.router)
+app.include_router(admin_router)
 
 # ── Health Check ──────────────────────────────────
 @app.get("/", tags=["Health"])

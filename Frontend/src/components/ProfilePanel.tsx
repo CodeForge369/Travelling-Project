@@ -23,6 +23,7 @@ const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 ring-amber-200",
   confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   cancelled: "bg-slate-100 text-slate-500 ring-slate-200",
+  completed: "bg-teal-50 text-teal-700 ring-teal-200",
 };
 
 export default function ProfilePanel({ onLogout }: { onLogout?: () => void }) {

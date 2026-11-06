@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from datetime import datetime
 
@@ -33,6 +33,7 @@ class UserResponse(BaseModel):
     phone: Optional[str]
     country: Optional[str]
     avatarColor: Optional[str]
+    role: str = "user"
     createdAt: datetime
 
     class Config:
@@ -50,10 +51,12 @@ class UpdateProfileRequest(BaseModel):
 class BookingRequest(BaseModel):
     userId: str
     packageId: str
-    packageTitle: str
-    travelers: int
+    # packageTitle / totalPriceNPR are accepted for compatibility but IGNORED:
+    # the server looks the package up and calculates the total itself.
+    packageTitle: Optional[str] = None
+    travelers: int = Field(ge=1, le=50)
     startDate: str
-    totalPriceNPR: float
+    totalPriceNPR: Optional[float] = None
     fullName: str
     email: str
     phone: str

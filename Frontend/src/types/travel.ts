@@ -69,12 +69,14 @@ export interface Booking {
   travelers: number;
   startDate: string;
   totalPriceNPR: number;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "confirmed" | "cancelled" | "completed";
   createdAt: string;
   fullName: string;
   email: string;
   phone: string;
   notes?: string;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
 }
 
 export interface User {
@@ -85,4 +87,5 @@ export interface User {
   country?: string;
   createdAt: string;
   avatarColor: string;
+  role?: "user" | "admin";
 }

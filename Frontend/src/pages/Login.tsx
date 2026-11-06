@@ -25,8 +25,8 @@ export default function Login() {
     }
     setLoading(true);
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const user = await login(email, password);
+      navigate(user.role === "admin" && from === "/" ? "/admin" : from, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
