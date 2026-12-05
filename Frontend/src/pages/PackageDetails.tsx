@@ -13,8 +13,8 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { getPackageById } from "../data/packages";
-import { getDestinationById } from "../data/destinations";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 import { formatNPR } from "../utils/currency";
 import { useAuth } from "../context/AuthContext";
 import { useBookings } from "../context/BookingContext";
@@ -22,6 +22,7 @@ import { useBookings } from "../context/BookingContext";
 export default function PackageDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { status, error, retry, getPackageById, getDestinationById } = useCatalog();
   const pkg = id ? getPackageById(id) : undefined;
   const { isAuthenticated, currentUser } = useAuth();
   const { addBooking, bookings, loadBookings } = useBookings();
@@ -47,6 +48,10 @@ export default function PackageDetails() {
     startDate: "",
     notes: "",
   });
+
+  if (status !== "ready") {
+    return <CatalogStatus status={status} error={error} onRetry={retry} label="Loading package..." />;
+  }
 
   if (!pkg) {
     return (

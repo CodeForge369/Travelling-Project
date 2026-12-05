@@ -1,4 +1,3 @@
-import { packages } from "../data/packages";
 import type { RecommendationResult, TravelPackage, TravelerPreferences } from "../types/travel";
 
 const BUDGET_ORDER: Record<string, number> = { budget: 0, moderate: 1, luxury: 2 };
@@ -78,8 +77,9 @@ export function scorePackage(pkg: TravelPackage, prefs: TravelerPreferences): { 
   return { score: Math.min(maxScore, Math.round(score)), reasons };
 }
 
-export async function getRecommendations(prefs: TravelerPreferences): Promise<RecommendationResult[]> {
-  // simulate network latency for a real "engine" feel
+/** Scores the given packages (the current, visible ones loaded from the backend) against the traveler's answers. */
+export async function getRecommendations(prefs: TravelerPreferences, packages: TravelPackage[]): Promise<RecommendationResult[]> {
+  // short pause so the "matching" step feels like a real engine
   await new Promise((resolve) => setTimeout(resolve, 500));
 
   const results: RecommendationResult[] = packages.map((pkg) => {
@@ -88,8 +88,4 @@ export async function getRecommendations(prefs: TravelerPreferences): Promise<Re
   });
 
   return results.sort((a, b) => b.score - a.score);
-}
-
-export function getAllPackages(): TravelPackage[] {
-  return packages;
 }

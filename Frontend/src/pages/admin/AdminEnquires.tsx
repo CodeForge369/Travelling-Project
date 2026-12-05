@@ -10,7 +10,7 @@ import StatusBadge, { type BadgeStatus } from "../../components/admin/ui/StatusB
 import { inputClassName } from "../../components/admin/ui/FormField";
 import { useToast } from "../../components/admin/ui/ToastProvider";
 import { getEnquiries, updateEnquiry } from "../../services/adminData";
-import { getDestinationById } from "../../data/destinations";
+import { useCatalog } from "../../context/CatalogContext";
 import type { Enquiry, EnquiryStatus } from "../../types/admin";
 
 type FilterValue = "all" | EnquiryStatus;
@@ -28,6 +28,7 @@ const STATUS_OPTIONS: { value: EnquiryStatus; label: string }[] = [
 
 export default function AdminEnquiries() {
   const { showToast } = useToast();
+  const { getDestinationById } = useCatalog();
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

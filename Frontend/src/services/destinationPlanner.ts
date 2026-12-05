@@ -1,5 +1,4 @@
 import { getActivitiesForDestination, type DayPeriod, type PlanActivity } from "../data/destinationActivities";
-import { packages } from "../data/packages";
 import { scorePackage } from "./api";
 import type {
   ActivityLevel,
@@ -7,6 +6,7 @@ import type {
   Destination,
   RecommendationResult,
   Season,
+  TravelPackage,
   TravelStyle,
   TravelerPreferences,
 } from "../types/travel";
@@ -257,7 +257,12 @@ function maxPerDay(level: ActivityLevel | null): number {
   return 3;
 }
 
-export function generatePlan(destination: Destination, prefs: DestinationTripPrefs): GeneratedPlan {
+export function generatePlan(
+  destination: Destination,
+  prefs: DestinationTripPrefs,
+  /** the current, visible packages loaded from the backend */
+  packages: TravelPackage[]
+): GeneratedPlan {
   const catalog = getActivitiesForDestination(destination.id);
   const chosen = catalog.filter((act) => prefs.activityIds.includes(act.id));
 

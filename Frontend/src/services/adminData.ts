@@ -8,6 +8,7 @@
  * file only needs its mock branch replaced later — screens never change.
  */
 import { adminFetch, BOOKINGS_CHANGED_EVENT } from "./adminApi";
+import { CATALOG_CHANGED_EVENT } from "./catalogApi";
 import { seedBookings, seedDestinations, seedEnquiries, seedPackages, seedUsers } from "../data/adminMock";
 import type {
   AdminBooking,
@@ -28,6 +29,8 @@ const USE_MOCK = true;
  */
 const LIVE = {
   bookings: true,
+  destinations: true,
+  packages: true,
   users: false,
 };
 
@@ -39,6 +42,11 @@ export const USERS_LIVE: boolean = LIVE.users;
 
 function delay<T>(value: T, ms = 300): Promise<T> {
   return new Promise((resolve) => window.setTimeout(() => resolve(value), ms));
+}
+
+/** Tell customer pages in this browser that destinations/packages changed, so they reload right away. */
+function announceCatalogChange(): void {
+  window.dispatchEvent(new Event(CATALOG_CHANGED_EVENT));
 }
 
 function clone<T>(value: T): T {
@@ -189,8 +197,7 @@ export async function getUser(id: string): Promise<{ user: AdminUser; bookings: 
 
 export async function getDestinations(): Promise<{ count: number; destinations: AdminDestination[] }> {
   // Real endpoint: GET /admin/destinations
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<{ count: number; destinations: AdminDestination[] }>("/admin/destinations");
+  if (LIVE.destinations) {
     return adminFetch<{ count: number; destinations: AdminDestination[] }>("/admin/destinations");
   }
   const destinations = clone(store.destinations);
@@ -201,9 +208,10 @@ export async function createDestination(
   input: Omit<AdminDestination, "id" | "isActive"> & { id?: string }
 ): Promise<AdminDestination> {
   // Real endpoint: POST /admin/destinations
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminDestination>("/admin/destinations", { method: "POST", body: JSON.stringify(input) });
-    return adminFetch<AdminDestination>("/admin/destinations", { method: "POST", body: JSON.stringify(input) });
+  if (LIVE.destinations) {
+    const saved = await adminFetch<AdminDestination>("/admin/destinations", { method: "POST", body: JSON.stringify(input) });
+    announceCatalogChange();
+    return saved;
   }
   const id = input.id?.trim() || slugify(input.name);
   if (store.destinations.some((d) => d.id === id)) {
@@ -219,9 +227,10 @@ export async function updateDestination(
   input: Partial<Omit<AdminDestination, "id">>
 ): Promise<AdminDestination> {
   // Real endpoint: PUT /admin/destinations/{id}
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminDestination>(`/admin/destinations/${id}`, { method: "PUT", body: JSON.stringify(input) });
-    return adminFetch<AdminDestination>(`/admin/destinations/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  if (LIVE.destinations) {
+    const saved = await adminFetch<AdminDestination>(`/admin/destinations/${id}`, { method: "PUT", body: JSON.stringify(input) });
+    announceCatalogChange();
+    return saved;
   }
   const index = store.destinations.findIndex((d) => d.id === id);
   if (index === -1) throw new Error("Destination not found.");
@@ -232,12 +241,13 @@ export async function updateDestination(
 
 export async function setDestinationActive(id: string, isActive: boolean): Promise<AdminDestination> {
   // Real endpoint: PATCH /admin/destinations/{id}/active  body { isActive }
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminDestination>(`/admin/destinations/${id}/active`, { method: "PATCH", body: JSON.stringify({ isActive }) });
-    return adminFetch<AdminDestination>(`/admin/destinations/${id}/active`, {
+  if (LIVE.destinations) {
+    const saved = await adminFetch<AdminDestination>(`/admin/destinations/${id}/active`, {
       method: "PATCH",
       body: JSON.stringify({ isActive }),
     });
+    announceCatalogChange();
+    return saved;
   }
   const index = store.destinations.findIndex((d) => d.id === id);
   if (index === -1) throw new Error("Destination not found.");
@@ -251,8 +261,7 @@ export async function setDestinationActive(id: string, isActive: boolean): Promi
 
 export async function getPackages(): Promise<{ count: number; packages: AdminPackage[] }> {
   // Real endpoint: GET /admin/packages
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<{ count: number; packages: AdminPackage[] }>("/admin/packages");
+  if (LIVE.packages) {
     return adminFetch<{ count: number; packages: AdminPackage[] }>("/admin/packages");
   }
   const packages = clone(store.packages);
@@ -263,9 +272,10 @@ export async function createPackage(
   input: Omit<AdminPackage, "id" | "isActive"> & { id?: string }
 ): Promise<AdminPackage> {
   // Real endpoint: POST /admin/packages
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminPackage>("/admin/packages", { method: "POST", body: JSON.stringify(input) });
-    return adminFetch<AdminPackage>("/admin/packages", { method: "POST", body: JSON.stringify(input) });
+  if (LIVE.packages) {
+    const saved = await adminFetch<AdminPackage>("/admin/packages", { method: "POST", body: JSON.stringify(input) });
+    announceCatalogChange();
+    return saved;
   }
   const id = input.id?.trim() || slugify(input.title);
   if (store.packages.some((p) => p.id === id)) {
@@ -278,9 +288,10 @@ export async function createPackage(
 
 export async function updatePackage(id: string, input: Partial<Omit<AdminPackage, "id">>): Promise<AdminPackage> {
   // Real endpoint: PUT /admin/packages/{id}
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminPackage>(`/admin/packages/${id}`, { method: "PUT", body: JSON.stringify(input) });
-    return adminFetch<AdminPackage>(`/admin/packages/${id}`, { method: "PUT", body: JSON.stringify(input) });
+  if (LIVE.packages) {
+    const saved = await adminFetch<AdminPackage>(`/admin/packages/${id}`, { method: "PUT", body: JSON.stringify(input) });
+    announceCatalogChange();
+    return saved;
   }
   const index = store.packages.findIndex((p) => p.id === id);
   if (index === -1) throw new Error("Package not found.");
@@ -291,12 +302,13 @@ export async function updatePackage(id: string, input: Partial<Omit<AdminPackage
 
 export async function setPackageActive(id: string, isActive: boolean): Promise<AdminPackage> {
   // Real endpoint: PATCH /admin/packages/{id}/active  body { isActive }
-  if (!USE_MOCK) {
-    // TODO(api): return adminFetch<AdminPackage>(`/admin/packages/${id}/active`, { method: "PATCH", body: JSON.stringify({ isActive }) });
-    return adminFetch<AdminPackage>(`/admin/packages/${id}/active`, {
+  if (LIVE.packages) {
+    const saved = await adminFetch<AdminPackage>(`/admin/packages/${id}/active`, {
       method: "PATCH",
       body: JSON.stringify({ isActive }),
     });
+    announceCatalogChange();
+    return saved;
   }
   const index = store.packages.findIndex((p) => p.id === id);
   if (index === -1) throw new Error("Package not found.");

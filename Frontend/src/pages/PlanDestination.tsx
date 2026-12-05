@@ -21,7 +21,8 @@ import ProgressIndicator from "../components/ProgressIndicator";
 import TripSummary from "../components/TripSummary";
 import PlanResult from "../components/PlanResult";
 import { useTrip } from "../context/TripContext";
-import { getDestinationById } from "../data/destinations";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 import { getActivitiesForDestination } from "../data/destinationActivities";
 import {
   BUDGET_TIERS,
@@ -37,7 +38,7 @@ import {
   type GeneratedPlan,
   type TripType,
 } from "../services/destinationPlanner";
-import type { ActivityLevel, BudgetLevel, Destination, Season, TravelStyle, TravelerPreferences } from "../types/travel";
+import type { ActivityLevel, BudgetLevel, Destination, Season, TravelPackage, TravelStyle, TravelerPreferences } from "../types/travel";
 import { formatNPR } from "../utils/currency";
 import { cn } from "../utils/cn";
 
@@ -74,7 +75,12 @@ const CATEGORY_FILTERS: (TravelStyle | "all")[] = ["all", "adventure", "relaxati
 /** Outer component: reads the destination from the URL and renders the planner or a "not found" state. */
 export default function PlanDestinationTrip() {
   const { destinationId } = useParams();
+  const { status, error, retry, getDestinationById } = useCatalog();
   const destination = destinationId ? getDestinationById(destinationId) : undefined;
+
+  if (status !== "ready") {
+    return <CatalogStatus status={status} error={error} onRetry={retry} label="Loading trip planner..." />;
+  }
 
   if (!destination) {
     return (
@@ -170,13 +176,13 @@ function firstIncompleteStep(p: DestinationTripPrefs): number {
 
 type PrefSource = "saved" | "buildtrip" | "fresh";
 
-function buildInitialState(destination: Destination, trip: TravelerPreferences) {
+function buildInitialState(destination: Destination, trip: TravelerPreferences, packages: TravelPackage[]) {
   // 1) the user already planned this destination in this session
   const saved = loadSaved(destination.id);
   if (saved) {
     return {
       prefs: saved.prefs,
-      plan: saved.generated ? generatePlan(destination, saved.prefs) : null,
+      plan: saved.generated ? generatePlan(destination, saved.prefs, packages) : null,
       step: firstIncompleteStep(saved.prefs),
       source: "saved" as PrefSource,
     };
@@ -192,7 +198,8 @@ function buildInitialState(destination: Destination, trip: TravelerPreferences) 
 
 function Planner({ destination }: { destination: Destination }) {
   const { preferences: tripPreferences, setPreferences: setTripPreferences } = useTrip();
-  const [initial] = useState(() => buildInitialState(destination, tripPreferences));
+  const { packages } = useCatalog();
+  const [initial] = useState(() => buildInitialState(destination, tripPreferences, packages));
   const [step, setStep] = useState(initial.step);
   const [prefs, setPrefs] = useState<DestinationTripPrefs>(initial.prefs);
   const [source, setSource] = useState<PrefSource>(initial.source);
@@ -237,7 +244,7 @@ function Planner({ destination }: { destination: Destination }) {
     setLoading(true);
     // TODO(api): replace with a backend call, e.g. POST /plan-destination-trip
     await new Promise((r) => setTimeout(r, 700));
-    setPlan(generatePlan(destination, prefs));
+    setPlan(generatePlan(destination, prefs, packages));
     // share the choices back so Build My Trip shows the same preferences
     setTripPreferences((p) => ({ ...p, ...travelerPrefsFromPlanner(prefs, chosenActivities) }));
     setLoading(false);

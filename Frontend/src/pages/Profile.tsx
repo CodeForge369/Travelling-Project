@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PackageCard from "../components/PackageCard";
-import { packages } from "../data/packages";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 import type { BudgetLevel } from "../types/travel";
 import { cn } from "../utils/cn";
 
@@ -21,6 +22,7 @@ const SORTS = [
 ];
 
 export default function Packages() {
+  const { packages, status, error, retry } = useCatalog();
   const [query, setQuery] = useState("");
   const [budget, setBudget] = useState<BudgetLevel | "all">("all");
   const [sort, setSort] = useState("popular");
@@ -40,7 +42,7 @@ export default function Packages() {
     });
 
     return list;
-  }, [query, budget, sort]);
+  }, [packages, query, budget, sort]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
@@ -89,7 +91,9 @@ export default function Packages() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {status !== "ready" ? (
+        <CatalogStatus status={status} error={error} onRetry={retry} compact label="Loading packages..." />
+      ) : filtered.length === 0 ? (
         <div className="mt-16 text-center text-slate-500">No packages match your filters.</div>
       ) : (
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

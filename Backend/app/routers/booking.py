@@ -3,10 +3,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from app.database import get_db
-from app.model import Booking, User
+from app.model import Booking, Package, User
 from app.schemas import BookingRequest, CancelRequest
 from app.dependencies import get_current_user, get_current_admin
-from app.routers.packages import packages as PACKAGES
 from app.rules import can_access_owned, can_transition, calculate_total
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
@@ -36,8 +35,9 @@ def create_booking(
     if body.userId != current_user.id:
         raise HTTPException(status_code=403, detail="You can only create bookings for your own account")
 
-    package = next((p for p in PACKAGES if p["id"] == body.packageId), None)
-    if package is None:
+    # The package must exist AND be visible to customers (an admin may have hidden it).
+    package = db.get(Package, body.packageId)
+    if package is None or not package.isActive:
         raise HTTPException(status_code=404, detail="Package not found")
 
     # Check if same user already booked same package
@@ -53,12 +53,12 @@ def create_booking(
             detail="You have already booked this package"
         )
 
-    total = calculate_total(package["priceNPR"], body.travelers)
+    total = calculate_total(package.priceNPR, body.travelers)
 
     new_booking = Booking(
         userId        = current_user.id,
-        packageId     = package["id"],
-        packageTitle  = package["title"],
+        packageId     = package.id,
+        packageTitle  = package.title,
         travelers     = body.travelers,
         startDate     = body.startDate,
         totalPriceNPR = total,

@@ -3,8 +3,8 @@ import { Compass, Sparkles, ShieldCheck, MapPin, ArrowRight, Star } from "lucide
 import SectionHeader from "../components/SectionHeader";
 import DestinationCard from "../components/DestinationCard";
 import PackageCard from "../components/PackageCard";
-import { destinations } from "../data/destinations";
-import { packages } from "../data/packages";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 
 const STATS = [
   { label: "Curated Destinations", value: "7+" },
@@ -32,6 +32,7 @@ const FEATURES = [
 ];
 
 export default function Home() {
+  const { destinations, packages, status, error, retry } = useCatalog();
   return (
     <div>
       {/* Hero */}
@@ -109,11 +110,15 @@ export default function Home() {
               View all destinations <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {destinations.slice(0, 4).map((d) => (
-              <DestinationCard key={d.id} destination={d} />
-            ))}
-          </div>
+          {status !== "ready" ? (
+            <CatalogStatus status={status} error={error} onRetry={retry} compact />
+          ) : (
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {destinations.slice(0, 4).map((d) => (
+                <DestinationCard key={d.id} destination={d} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -125,11 +130,15 @@ export default function Home() {
             View all packages <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {packages.slice(0, 3).map((p) => (
-            <PackageCard key={p.id} pkg={p} />
-          ))}
-        </div>
+        {status !== "ready" ? (
+          <CatalogStatus status={status} error={error} onRetry={retry} compact />
+        ) : (
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {packages.slice(0, 3).map((p) => (
+              <PackageCard key={p.id} pkg={p} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* CTA */}

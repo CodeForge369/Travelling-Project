@@ -22,6 +22,7 @@ import {
 import ProgressIndicator from "../components/ProgressIndicator";
 import PreferenceCard from "../components/PreferencesCard";
 import { useTrip } from "../context/TripContext";
+import { useCatalog } from "../context/CatalogContext";
 import { getRecommendations } from "../services/api";
 import type { ActivityLevel, BudgetLevel, Season, TravelStyle } from "../types/travel";
 
@@ -56,8 +57,10 @@ const SEASONS: { value: Season; label: string; icon: any }[] = [
 
 export default function BuildTrip() {
   const { preferences, setPreferences, setRecommendations } = useTrip();
+  const { reload } = useCatalog();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const navigate = useNavigate();
 
   const toggleStyle = (style: TravelStyle) => {
@@ -84,10 +87,18 @@ export default function BuildTrip() {
 
   const handleSubmit = async () => {
     setLoading(true);
-    const results = await getRecommendations(preferences);
-    setRecommendations(results);
-    setLoading(false);
-    navigate("/recommendations");
+    setSubmitError("");
+    try {
+      // always match against the newest packages and prices from the backend
+      const { packages } = await reload();
+      const results = await getRecommendations(preferences, packages);
+      setRecommendations(results);
+      navigate("/recommendations");
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : "Could not load packages. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -136,9 +147,9 @@ export default function BuildTrip() {
                   min={0}
                   max={2}
                   step={1}
-                  value={["budget","moderate","luxury"].indexOf(preferences.budgetLevel ?? "moderate")}
+                  value={["budget", "moderate", "luxury"].indexOf(preferences.budgetLevel ?? "moderate")}
                   onChange={(e) => {
-                    const levels: BudgetLevel[] = ["budget","moderate","luxury"];
+                    const levels: BudgetLevel[] = ["budget", "moderate", "luxury"];
                     setPreferences((p) => ({ ...p, budgetLevel: levels[Number(e.target.value)] }));
                   }}
                   className="w-full accent-teal-600 h-2 cursor-pointer"
@@ -159,21 +170,21 @@ export default function BuildTrip() {
                     label: "Budget",
                     emoji: "🎒",
                     range: "NPR 15K–40K",
-                    perks: ["Guesthouses & hostels","Local dal bhat meals","Shared transport","Essential guides"],
+                    perks: ["Guesthouses & hostels", "Local dal bhat meals", "Shared transport", "Essential guides"],
                   },
                   {
                     value: "moderate" as BudgetLevel,
                     label: "Moderate",
                     emoji: "🏨",
                     range: "NPR 40K–120K",
-                    perks: ["3-star hotels","Mix of local & western","Private transport","Licensed guide"],
+                    perks: ["3-star hotels", "Mix of local & western", "Private transport", "Licensed guide"],
                   },
                   {
                     value: "luxury" as BudgetLevel,
                     label: "Luxury",
                     emoji: "💎",
                     range: "NPR 120K+",
-                    perks: ["Luxury resorts & lodges","Fine dining","Private helicopter options","Personal concierge"],
+                    perks: ["Luxury resorts & lodges", "Fine dining", "Private helicopter options", "Personal concierge"],
                   },
                 ].map((b) => {
                   const selected = preferences.budgetLevel === b.value;
@@ -182,11 +193,10 @@ export default function BuildTrip() {
                       key={b.value}
                       type="button"
                       onClick={() => setPreferences((p) => ({ ...p, budgetLevel: b.value }))}
-                      className={`rounded-2xl border-2 p-4 text-left transition-all ${
-                        selected
+                      className={`rounded-2xl border-2 p-4 text-left transition-all ${selected
                           ? "border-teal-500 bg-teal-50 shadow-md"
                           : "border-slate-200 bg-white hover:border-teal-300"
-                      }`}
+                        }`}
                     >
                       <div className="text-2xl">{b.emoji}</div>
                       <div className={`mt-2 text-sm font-bold ${selected ? "text-teal-700" : "text-slate-700"}`}>
@@ -224,8 +234,8 @@ export default function BuildTrip() {
                     color: "teal",
                     bars: 1,
                     tagline: "Relaxed pace",
-                    details: ["Short walks under 3 hrs","No altitude concerns","Suitable for all ages","Cultural & scenic focus"],
-                    examples: ["Kathmandu temples","Pokhara lakeside","Lumbini pilgrimage"],
+                    details: ["Short walks under 3 hrs", "No altitude concerns", "Suitable for all ages", "Cultural & scenic focus"],
+                    examples: ["Kathmandu temples", "Pokhara lakeside", "Lumbini pilgrimage"],
                   },
                   {
                     value: "moderate" as ActivityLevel,
@@ -234,8 +244,8 @@ export default function BuildTrip() {
                     color: "teal",
                     bars: 2,
                     tagline: "Some hiking",
-                    details: ["4–6 hrs walking/day","Mild altitude up to 3,500m","Basic fitness needed","Mix of trek & sightseeing"],
-                    examples: ["Annapurna foothills","Chitwan safari","Poon Hill hike"],
+                    details: ["4–6 hrs walking/day", "Mild altitude up to 3,500m", "Basic fitness needed", "Mix of trek & sightseeing"],
+                    examples: ["Annapurna foothills", "Chitwan safari", "Poon Hill hike"],
                   },
                   {
                     value: "challenging" as ActivityLevel,
@@ -244,8 +254,8 @@ export default function BuildTrip() {
                     color: "teal",
                     bars: 3,
                     tagline: "Demanding treks",
-                    details: ["6–9 hrs trekking/day","High altitude 5,000m+","Good fitness required","Technical mountain terrain"],
-                    examples: ["Everest Base Camp","Annapurna Circuit","Upper Mustang"],
+                    details: ["6–9 hrs trekking/day", "High altitude 5,000m+", "Good fitness required", "Technical mountain terrain"],
+                    examples: ["Everest Base Camp", "Annapurna Circuit", "Upper Mustang"],
                   },
                 ].map((a) => {
                   const selected = preferences.activityLevel === a.value;
@@ -254,11 +264,10 @@ export default function BuildTrip() {
                       key={a.value}
                       type="button"
                       onClick={() => setPreferences((p) => ({ ...p, activityLevel: a.value }))}
-                      className={`rounded-2xl border-2 p-4 text-left transition-all ${
-                        selected
+                      className={`rounded-2xl border-2 p-4 text-left transition-all ${selected
                           ? "border-teal-500 bg-teal-50 shadow-md"
                           : "border-slate-200 bg-white hover:border-teal-300"
-                      }`}
+                        }`}
                     >
                       {/* Emoji + intensity bars */}
                       <div className="flex items-center justify-between">
@@ -268,11 +277,10 @@ export default function BuildTrip() {
                           {[1, 2, 3].map((bar) => (
                             <div
                               key={bar}
-                              className={`w-2 rounded-sm transition-all ${
-                                bar <= a.bars
+                              className={`w-2 rounded-sm transition-all ${bar <= a.bars
                                   ? selected ? "bg-teal-500" : "bg-slate-300"
                                   : "bg-slate-100"
-                              }`}
+                                }`}
                               style={{ height: `${bar * 8}px` }}
                             />
                           ))}
@@ -303,9 +311,8 @@ export default function BuildTrip() {
                           {a.examples.map((ex) => (
                             <span
                               key={ex}
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                                selected ? "bg-teal-100 text-teal-700" : "bg-slate-100 text-slate-500"
-                              }`}
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${selected ? "bg-teal-100 text-teal-700" : "bg-slate-100 text-slate-500"
+                                }`}
                             >
                               {ex}
                             </span>
@@ -367,11 +374,10 @@ export default function BuildTrip() {
                       key={d}
                       type="button"
                       onClick={() => setPreferences((p) => ({ ...p, durationDays: d }))}
-                      className={`h-6 w-6 rounded-full text-[10px] font-bold transition ${
-                        d <= preferences.durationDays
+                      className={`h-6 w-6 rounded-full text-[10px] font-bold transition ${d <= preferences.durationDays
                           ? "bg-teal-500 text-white"
                           : "bg-slate-200 text-slate-400 hover:bg-teal-200"
-                      }`}
+                        }`}
                     >{d}</button>
                   ))}
                 </div>
@@ -411,11 +417,10 @@ export default function BuildTrip() {
                       type="button"
                       onClick={() => setPreferences((p) => ({ ...p, travelers: n }))}
                       title={`${n} traveler${n > 1 ? "s" : ""}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition ${
-                        n <= preferences.travelers
+                      className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition ${n <= preferences.travelers
                           ? "bg-teal-500 text-white shadow-sm"
                           : "bg-slate-200 text-slate-500 hover:bg-teal-200"
-                      }`}
+                        }`}
                     >{n}</button>
                   ))}
                 </div>
@@ -448,6 +453,10 @@ export default function BuildTrip() {
               Nepalese Rupees (NPR).
             </p>
           </div>
+        )}
+
+        {submitError && (
+          <p className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{submitError}</p>
         )}
 
         <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-6">

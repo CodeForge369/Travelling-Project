@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { MapPin, Star, Mountain, Activity, Thermometer, ArrowLeft, ArrowRight } from "lucide-react";
-import { getDestinationById } from "../data/destinations";
-import { packages } from "../data/packages";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 import PackageCard from "../components/PackageCard";
 import type { Season } from "../types/travel";
 import { cn } from "../utils/cn";
@@ -11,8 +11,13 @@ const SEASONS: Season[] = ["spring", "summer", "autumn", "winter"];
 
 export default function DestinationDetails() {
   const { id } = useParams();
+  const { packages, status, error, retry, getDestinationById } = useCatalog();
   const destination = id ? getDestinationById(id) : undefined;
   const [activeSeason, setActiveSeason] = useState<Season>("autumn");
+
+  if (status !== "ready") {
+    return <CatalogStatus status={status} error={error} onRetry={retry} label="Loading destination..." />;
+  }
 
   if (!destination) {
     return (

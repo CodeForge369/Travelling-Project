@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import DestinationCard from "../components/DestinationCard";
-import { destinations } from "../data/destinations";
+import CatalogStatus from "../components/CatalogStatus";
+import { useCatalog } from "../context/CatalogContext";
 import type { TravelStyle } from "../types/travel";
 import { cn } from "../utils/cn";
 
@@ -16,6 +17,7 @@ const STYLES: { value: TravelStyle | "all"; label: string }[] = [
 ];
 
 export default function Destinations() {
+  const { destinations, status, error, retry } = useCatalog();
   const [query, setQuery] = useState("");
   const [style, setStyle] = useState<TravelStyle | "all">("all");
 
@@ -26,7 +28,7 @@ export default function Destinations() {
       const matchesStyle = style === "all" || d.tags.includes(style);
       return matchesQuery && matchesStyle;
     });
-  }, [query, style]);
+  }, [destinations, query, style]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
@@ -62,7 +64,9 @@ export default function Destinations() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {status !== "ready" ? (
+        <CatalogStatus status={status} error={error} onRetry={retry} compact label="Loading destinations..." />
+      ) : filtered.length === 0 ? (
         <div className="mt-16 text-center text-slate-500">No destinations match your search.</div>
       ) : (
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

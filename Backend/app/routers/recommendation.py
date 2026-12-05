@@ -1,7 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from typing import Optional
-from app.routers.packages import packages as all_packages
+
+from app.catalog import list_active_packages
+from app.database import get_db
 
 router = APIRouter(
     prefix="/recommendations",
@@ -97,7 +100,9 @@ def score_package(pkg: dict, prefs: PreferencesRequest):
 
 # ── POST /recommendations/ ────────────────────────
 @router.post("/")
-def get_recommendations(prefs: PreferencesRequest):
+def get_recommendations(prefs: PreferencesRequest, db: Session = Depends(get_db)):
+
+    all_packages = list_active_packages(db)
 
     scored = []
     for pkg in all_packages:
@@ -123,7 +128,9 @@ def get_recommendations(prefs: PreferencesRequest):
 
 # ── GET /recommendations/popular ──────────────────
 @router.get("/popular")
-def get_popular():
+def get_popular(db: Session = Depends(get_db)):
+
+    all_packages = list_active_packages(db)
 
     # Sort by rating then reviewCount
     popular = sorted(
@@ -140,7 +147,9 @@ def get_popular():
 
 # ── GET /recommendations/similar/{package_id} ─────
 @router.get("/similar/{package_id}")
-def get_similar(package_id: str):
+def get_similar(package_id: str, db: Session = Depends(get_db)):
+
+    all_packages = list_active_packages(db)
 
     # Find the base package
     base = next(
@@ -149,7 +158,6 @@ def get_similar(package_id: str):
     )
 
     if not base:
-        from fastapi import HTTPException
         raise HTTPException(
             status_code=404,
             detail="Package not found"
